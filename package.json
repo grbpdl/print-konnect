@@ -1,0 +1,87 @@
+{
+  "name": "commerce-sathi-print-agent",
+  "productName": "Commerce Sathi Print Agent",
+  "version": "1.0.0",
+  "description": "Background print agent for Commerce Sathi stores \u2014 receives print jobs from the backend and sends them to network printers.",
+  "main": "src/main.js",
+  "author": "Cliffbyte",
+  "homepage": "https://cliffbyte.com",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "start:linux": "electron . --no-sandbox",
+    "build:all": "bash scripts/build-all.sh",
+    "dist:linux": "electron-builder --linux --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:mac:zip": "electron-builder --mac zip --x64 --arm64 --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:win:docker": "docker run --rm -v \"$PWD\":/project -w /project electronuserland/builder:wine bash -c \"npx electron-builder --win --publish never && chown -R $(id -u):$(id -g) dist\""
+  },
+  "dependencies": {
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.cliffbyte.commercesathi.printagent",
+    "productName": "Commerce Sathi Print Agent",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "shortcutName": "Commerce Sathi Print Agent",
+      "artifactName": "commerce-sathi-print-agent-${version}-windows-setup.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.business",
+      "icon": "build/icon.png",
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "icon": "build/icon.png",
+      "maintainer": "Cliffbyte",
+      "executableName": "commerce-sathi-print-agent"
+    },
+    "artifactName": "commerce-sathi-print-agent-${version}-${os}-${arch}.${ext}"
+  }
+}

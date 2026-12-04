@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <title>Commerce Sathi Print Agent</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <img src="../assets/icon.png" alt="" class="logo">
+    <div>
+      <h1>Commerce Sathi Print Agent</h1>
+      <div class="sub" id="version"></div>
+    </div>
+  </header>
+
+  <!-- Setup -->
+  <section id="setup" hidden>
+    <p class="hint">Enter this store's details once. The agent will then run in the background and start automatically when this computer starts.</p>
+    <label>Backend URL
+      <input id="backendUrl" type="url" spellcheck="false" autocomplete="off">
+    </label>
+    <label>Store ID
+      <input id="storeId" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. 01a11097-8f14-725c-936a-b6e36f01fd1c">
+    </label>
+    <div id="setupMsg" class="msg" hidden></div>
+    <div class="row">
+      <button id="btnTest" class="secondary">Test connection</button>
+      <span class="grow"></span>
+      <button id="btnCancel" class="secondary" hidden>Cancel</button>
+      <button id="btnSave">Save &amp; Start</button>
+    </div>
+  </section>
+
+  <!-- Status -->
+  <section id="status" hidden>
+    <div class="card">
+      <div class="statusline"><span id="dot" class="dot"></span><strong id="statusLabel"></strong></div>
+      <div id="lastError" class="err small" hidden></div>
+      <dl>
+        <dt>Store ID</dt><dd id="sStore"></dd>
+        <dt>Backend</dt><dd id="sBackend"></dd>
+      </dl>
+      <label class="check"><input type="checkbox" id="autostart"> Start automatically when this computer starts</label>
+      <div class="row">
+        <button id="btnEdit" class="secondary">Edit settings</button>
+        <button id="btnReconnect" class="secondary">Reconnect</button>
+        <button id="btnLog" class="secondary">Open log</button>
+        <span class="grow"></span>
+        <button id="btnHide">Hide to tray</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Test print</h2>
+      <div class="row">
+        <input id="tpHost" type="text" placeholder="Printer IP, e.g. 192.168.1.50" spellcheck="false">
+        <input id="tpPort" type="number" value="9100" class="port">
+        <button id="btnTestPrint">Print</button>
+      </div>
+      <div id="tpMsg" class="msg" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2>Recent jobs</h2>
+      <ul id="jobs" class="jobs"></ul>
+    </div>
+    <p class="hint small">You can close this window — the agent keeps running in the system tray / menu bar.</p>
+  </section>
+
+  <script src="ui.js"></script>
+</body>
+</html>
