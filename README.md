@@ -4,6 +4,41 @@ A small desktop app installed on each store's computer. It receives print jobs f
 
 Staff set it up once by entering the Backend URL and Store ID. After that it runs in the background in the system tray or menu bar, starts automatically when the computer starts, and reconnects on its own if the internet drops.
 
+## Features
+
+| Tab | What it does |
+|-----|--------------|
+| **Status** | Connection status, Store ID / Backend, today's job counts, failed-job warning, start-at-login toggle, Reconnect, **Connection check** (Internet/DNS → server port → backend handshake, each with timing) and the last 10 jobs. |
+| **Job history** | Permanent audit of every print job (time, job ID, printer, Order / Test print / Retry, error). Filter by All / Today / Failed. **Clear history**. Keeps the latest 5,000 jobs. |
+| **Failed jobs** | Every backend job that failed to print is kept, including its content. **Retry** one, **Retry all**, **Remove** or **Clear queue**. Retrying is manual only, so there are no surprise duplicate receipts. A red badge and tray item show the count. |
+| **Printers** | Printers are remembered automatically from jobs, or added by hand. **Check** tests that the printer is reachable *without printing*. **Test print** sends a sample receipt. **Check all**. |
+| **Logs & Support** | Live activity log, Open log file, **Clear log**, and **Export logs for support…**, which saves one `.zip` with everything support needs. |
+
+The tray / menu-bar menu also has: Open, failed-jobs shortcut, Reconnect, Export logs, Start at login, Quit.
+
+### Getting logs from a store (support)
+Ask the store owner to:
+1. Click the Print Agent icon in the tray / menu bar → **Export logs for support…** (or open the app → **Logs & Support** tab → **Export logs for support…**).
+2. Save the file (defaults to the Desktop: `print-agent-logs-<store>-<date>.zip`) and send it on WhatsApp or email.
+
+The zip contains:
+
+| File | Contents |
+|------|----------|
+| `summary.json` | App version, OS, computer name, local IP addresses, Store ID and Backend URL, connection status, a fresh connection check, printer check results, failed-job queue and job statistics |
+| `agent.log` (+ `agent.log.1`) | Full activity / error log |
+| `print-history.csv` | Job history, which opens in Excel |
+| `print-history.jsonl` | Same history, machine-readable |
+
+### Common errors shown in the app
+| Message | Meaning / fix |
+|---------|---------------|
+| Connection refused | Something is at that IP but not accepting prints on that port. Check the port (usually 9100) or the printer's network settings. |
+| No response / Host unreachable | Printer is off, the IP changed, or it's on a different network than this PC. Print the printer's network config page to check its IP. |
+| Printer closed the connection | Printer busy, out of paper, cover open or in an error state. |
+| Network unreachable | This computer is offline. |
+| Internet / DNS lookup failed (Connection check) | No internet, or DNS problem on this PC. |
+
 ---
 
 ## How it works
@@ -16,7 +51,7 @@ Commerce Sathi backend ──(socket.io / websocket)──▶ Print Agent on sto
 2. Each time it connects, it sends `join:store` with `{ storeId }`, so the backend knows which store this device prints for.
 3. The backend sends a `print:job` event: `{ jobId, printerIp, printerPort, content }`.
 4. The agent opens a TCP connection to `printerIp:printerPort` (default port **9100**) and writes `content`, which is raw ESC/POS bytes sent as a binary string.
-5. Every job is written to the log and shown in the app's "Recent jobs" list as ✓ or ✗.
+5. Every job is recorded in the job history. If printing fails, the job and its content are kept in the **Failed jobs** queue until someone retries or removes it.
 
 ## Project structure
 
@@ -28,7 +63,9 @@ printerapp/
 │   ├── agent.js              Socket.io connection + print:job handling + TCP printing
 │   ├── config.js             Saves/loads Backend URL + Store ID (config.json)
 │   ├── autostart.js          "Start at login" for Windows / macOS / Linux
-│   ├── logger.js             Writes agent.log (max 2 MB, keeps 1 backup)
+│   ├── logger.js             Writes agent.log (max 2 MB, keeps 1 backup), tail/clear
+│   ├── store.js              Job history, failed-job queue, known printers (saved to disk)
+│   ├── diagnostics.js        Builds the "Export logs for support" zip
 │   ├── preload.js            Safe bridge between the window UI and the app
 │   ├── ui/                   Setup + status window (index.html, ui.js, style.css)
 │   └── assets/               App icon + tray icons (green/red/grey)
@@ -39,7 +76,7 @@ printerapp/
 └── dist/                     Build output (installers appear here)
 ```
 
-**Tech:** Electron 33, socket.io-client 4, electron-builder 25. Store PCs **do not need Node.js**, because everything is bundled inside the installer.
+**Tech:** Electron 33, socket.io-client 4, adm-zip (log export), electron-builder 25. Store PCs **do not need Node.js**, because everything is bundled inside the installer.
 
 ### Where the app keeps its settings and logs (on the store PC)
 
@@ -49,7 +86,7 @@ printerapp/
 | macOS   | `~/Library/Application Support/Commerce Sathi Print Agent/` |
 | Linux   | `~/.config/Commerce Sathi Print Agent/` |
 
-The folder contains `config.json` (Backend URL + Store ID) and `agent.log`. To reset a device, delete `config.json` and restart the app. The setup screen will appear again.
+The folder contains `config.json` (Backend URL + Store ID), `agent.log`, `history.jsonl` (job history), `queue.json` (failed jobs waiting for retry) and `printers.json`. To reset a device, delete `config.json` and restart the app. The setup screen will appear again.
 
 ### Changing the default Backend URL
 
@@ -161,3 +198,4 @@ To stop it completely: tray icon → **Quit**. Printing stops until the app is o
 - **Code signing:** the installers are unsigned, so Windows shows a SmartScreen warning and Mac needs the `xattr` step. Buying a Windows code-signing certificate and an Apple Developer account ($99/yr) removes both. Provide them via `CSC_LINK` / `CSC_KEY_PASSWORD` when building.
 - **Mac `.dmg`:** a `.dmg` with drag-to-Applications can only be built on a Mac (`npm run dist:mac`). From Linux we produce `.zip` files instead.
 - **Auto-update:** not included yet. Stores reinstall to update. electron-updater could be added later.
+- **Retry is local only:** retries resend the content saved on the PC. The backend is not told about failures or retries, since it has no acknowledgement event yet.

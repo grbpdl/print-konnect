@@ -1,8 +1,8 @@
 {
   "name": "commerce-sathi-print-agent",
   "productName": "Commerce Sathi Print Agent",
-  "version": "1.0.0",
-  "description": "Background print agent for Commerce Sathi stores \u2014 receives print jobs from the backend and sends them to network printers.",
+  "version": "1.1.0",
+  "description": "Background print agent for Commerce Sathi stores — receives print jobs from the backend and sends them to network printers.",
   "main": "src/main.js",
   "author": "Cliffbyte",
   "homepage": "https://cliffbyte.com",
@@ -19,6 +19,7 @@
     "dist:win:docker": "docker run --rm -v \"$PWD\":/project -w /project electronuserland/builder:wine bash -c \"npx electron-builder --win --publish never && chown -R $(id -u):$(id -g) dist\""
   },
   "dependencies": {
+    "adm-zip": "^0.5.18",
     "socket.io-client": "^4.8.1"
   },
   "devDependencies": {

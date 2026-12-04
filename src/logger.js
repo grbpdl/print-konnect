@@ -29,7 +29,27 @@ function write(level, msg) {
   } catch (_) { /* never crash because of logging */ }
 }
 
+/** Last `lines` lines of the log (reads at most the final 256 KB). */
+function tail(lines = 300) {
+  try {
+    const size = fs.statSync(logFile).size;
+    const len = Math.min(size, 256 * 1024);
+    const fd = fs.openSync(logFile, 'r');
+    const buf = Buffer.alloc(len);
+    fs.readSync(fd, buf, 0, len, size - len);
+    fs.closeSync(fd);
+    return buf.toString('utf8').split('\n').filter(Boolean).slice(-lines).join('\n');
+  } catch (_) { return ''; }
+}
+
+function clear() {
+  try { fs.writeFileSync(logFile, ''); } catch (_) { /* ignore */ }
+  try { fs.unlinkSync(logFile + '.1'); } catch (_) { /* ignore */ }
+}
+
 module.exports = {
+  tail,
+  clear,
   init,
   get file() { return logFile; },
   info: (m) => write('INFO', m),

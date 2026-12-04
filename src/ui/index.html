@@ -9,64 +9,164 @@
 <body>
   <header>
     <img src="../assets/icon.png" alt="" class="logo">
-    <div>
+    <div class="grow">
       <h1>Commerce Sathi Print Agent</h1>
       <div class="sub" id="version"></div>
     </div>
+    <div id="headerStatus" class="pill" hidden><span id="hdot" class="dot"></span><span id="hlabel"></span></div>
   </header>
 
-  <!-- Setup -->
+  <!-- ═════════ Setup ═════════ -->
   <section id="setup" hidden>
-    <p class="hint">Enter this store's details once. The agent will then run in the background and start automatically when this computer starts.</p>
-    <label>Backend URL
-      <input id="backendUrl" type="url" spellcheck="false" autocomplete="off">
-    </label>
-    <label>Store ID
-      <input id="storeId" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. 01a11097-8f14-725c-936a-b6e36f01fd1c">
-    </label>
-    <div id="setupMsg" class="msg" hidden></div>
-    <div class="row">
-      <button id="btnTest" class="secondary">Test connection</button>
-      <span class="grow"></span>
-      <button id="btnCancel" class="secondary" hidden>Cancel</button>
-      <button id="btnSave">Save &amp; Start</button>
+    <div class="card">
+      <p class="hint">Enter this store's details once. The agent will then run in the background and start automatically when this computer starts.</p>
+      <label>Backend URL
+        <input id="backendUrl" type="url" spellcheck="false" autocomplete="off">
+      </label>
+      <label>Store ID
+        <input id="storeId" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. 01a11097-8f14-725c-936a-b6e36f01fd1c">
+      </label>
+      <div id="setupMsg" class="msg" hidden></div>
+      <div class="row">
+        <button id="btnTest" class="secondary">Test connection</button>
+        <span class="grow"></span>
+        <button id="btnCancel" class="secondary" hidden>Cancel</button>
+        <button id="btnSave">Save &amp; Start</button>
+      </div>
     </div>
   </section>
 
-  <!-- Status -->
-  <section id="status" hidden>
-    <div class="card">
-      <div class="statusline"><span id="dot" class="dot"></span><strong id="statusLabel"></strong></div>
-      <div id="lastError" class="err small" hidden></div>
-      <dl>
-        <dt>Store ID</dt><dd id="sStore"></dd>
-        <dt>Backend</dt><dd id="sBackend"></dd>
-      </dl>
-      <label class="check"><input type="checkbox" id="autostart"> Start automatically when this computer starts</label>
-      <div class="row">
-        <button id="btnEdit" class="secondary">Edit settings</button>
-        <button id="btnReconnect" class="secondary">Reconnect</button>
-        <button id="btnLog" class="secondary">Open log</button>
-        <span class="grow"></span>
-        <button id="btnHide">Hide to tray</button>
+  <!-- ═════════ Main (tabs) ═════════ -->
+  <section id="main" hidden>
+    <nav class="tabs">
+      <button data-tab="status" class="tab active">Status</button>
+      <button data-tab="history" class="tab">Job history</button>
+      <button data-tab="queue" class="tab">Failed jobs <span id="queueBadge" class="badge" hidden></span></button>
+      <button data-tab="printers" class="tab">Printers</button>
+      <button data-tab="support" class="tab">Logs &amp; Support</button>
+    </nav>
+
+    <!-- Status -->
+    <div class="panel" id="tab-status">
+      <div class="card">
+        <div class="statusline"><span id="dot" class="dot"></span><strong id="statusLabel"></strong></div>
+        <div id="lastError" class="err small" hidden></div>
+        <dl>
+          <dt>Store ID</dt><dd id="sStore"></dd>
+          <dt>Backend</dt><dd id="sBackend"></dd>
+        </dl>
+        <div class="stats">
+          <div><b id="stToday">0</b><span>jobs today</span></div>
+          <div><b id="stTodayFailed">0</b><span>failed today</span></div>
+          <div><b id="stQueue">0</b><span>waiting for retry</span></div>
+          <div><b id="stLast">—</b><span>last job</span></div>
+        </div>
+        <div id="queueWarn" class="msg warn" hidden></div>
+        <label class="check"><input type="checkbox" id="autostart"> Start automatically when this computer starts</label>
+        <div class="row">
+          <button id="btnEdit" class="secondary">Edit settings</button>
+          <button id="btnReconnect" class="secondary">Reconnect</button>
+          <span class="grow"></span>
+          <button id="btnHide">Hide to tray</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row tight"><h2 class="grow">Connection check</h2><button id="btnCheckBackend" class="secondary">Run check</button></div>
+        <ul id="backendSteps" class="steps"><li class="muted">Checks internet, the server, and the backend connection step by step.</li></ul>
+      </div>
+
+      <div class="card">
+        <h2>Recent jobs</h2>
+        <ul id="recentJobs" class="jobs"></ul>
+      </div>
+      <p class="hint small">You can close this window — the agent keeps running in the system tray / menu bar.</p>
+    </div>
+
+    <!-- History -->
+    <div class="panel" id="tab-history" hidden>
+      <div class="card">
+        <div class="row tight">
+          <div class="seg">
+            <button data-filter="all" class="active">All</button>
+            <button data-filter="today">Today</button>
+            <button data-filter="failed">Failed</button>
+          </div>
+          <span class="grow"></span>
+          <span id="historyCount" class="muted small"></span>
+          <button id="btnRefreshHistory" class="secondary">Refresh</button>
+          <button id="btnClearHistory" class="danger">Clear history</button>
+        </div>
+        <table class="table">
+          <thead><tr><th></th><th>Time</th><th>Job ID</th><th>Printer</th><th>Type</th><th>Error</th></tr></thead>
+          <tbody id="historyBody"></tbody>
+        </table>
       </div>
     </div>
 
-    <div class="card">
-      <h2>Test print</h2>
-      <div class="row">
-        <input id="tpHost" type="text" placeholder="Printer IP, e.g. 192.168.1.50" spellcheck="false">
-        <input id="tpPort" type="number" value="9100" class="port">
-        <button id="btnTestPrint">Print</button>
+    <!-- Failed queue -->
+    <div class="panel" id="tab-queue" hidden>
+      <div class="card">
+        <p class="hint small">Jobs from the backend that could not be printed are kept here. Fix the printer (power, paper, cable, network), then press <b>Retry</b>. Nothing is retried automatically, so you won't get duplicate receipts.</p>
+        <div class="row tight">
+          <button id="btnRetryAll">Retry all</button>
+          <span class="grow"></span>
+          <button id="btnClearQueue" class="danger">Clear queue</button>
+        </div>
+        <div id="queueMsg" class="msg" hidden></div>
+        <table class="table">
+          <thead><tr><th>Failed at</th><th>Job ID</th><th>Printer</th><th>Tries</th><th>Last error</th><th></th></tr></thead>
+          <tbody id="queueBody"></tbody>
+        </table>
       </div>
-      <div id="tpMsg" class="msg" hidden></div>
     </div>
 
-    <div class="card">
-      <h2>Recent jobs</h2>
-      <ul id="jobs" class="jobs"></ul>
+    <!-- Printers -->
+    <div class="panel" id="tab-printers" hidden>
+      <div class="card">
+        <div class="row tight"><h2 class="grow">Store printers</h2><button id="btnCheckAll" class="secondary">Check all</button></div>
+        <p class="hint small">Printers are added automatically when the backend sends them a job. "Check" tests the connection without printing anything.</p>
+        <table class="table">
+          <thead><tr><th></th><th>Printer</th><th>Status</th><th>Last job</th><th></th></tr></thead>
+          <tbody id="printersBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Check / test a printer</h2>
+        <div class="row">
+          <input id="tpHost" type="text" placeholder="Printer IP, e.g. 192.168.1.50" spellcheck="false">
+          <input id="tpPort" type="number" value="9100" class="port">
+        </div>
+        <div class="row">
+          <button id="btnCheckPrinter" class="secondary">Check connection</button>
+          <button id="btnTestPrint">Print test page</button>
+          <span class="grow"></span>
+          <button id="btnAddPrinter" class="secondary">Add to list</button>
+        </div>
+        <div id="tpMsg" class="msg" hidden></div>
+      </div>
     </div>
-    <p class="hint small">You can close this window — the agent keeps running in the system tray / menu bar.</p>
+
+    <!-- Logs & support -->
+    <div class="panel" id="tab-support" hidden>
+      <div class="card">
+        <h2>Send logs to support</h2>
+        <p class="hint small">Having a problem? Click below to save one file containing the error log, print history, settings and a connection check. Send that file to your support team (WhatsApp / email).</p>
+        <div class="row">
+          <button id="btnExport">Export logs for support…</button>
+        </div>
+        <div id="exportMsg" class="msg" hidden></div>
+      </div>
+      <div class="card">
+        <div class="row tight">
+          <h2 class="grow">Activity log</h2>
+          <button id="btnRefreshLog" class="secondary">Refresh</button>
+          <button id="btnOpenLog" class="secondary">Open log file</button>
+          <button id="btnClearLog" class="danger">Clear log</button>
+        </div>
+        <pre id="logView" class="log"></pre>
+      </div>
+    </div>
   </section>
 
   <script src="ui.js"></script>
