@@ -12,14 +12,13 @@ const { app } = require('electron');
 const LINUX_FILE = path.join(os.homedir(), '.config', 'autostart', 'commerce-sathi-print-agent.desktop');
 
 function linuxExec() {
-  // When running from an AppImage, execPath points into a temporary mount; use the AppImage itself.
-  const exe = process.env.APPIMAGE || process.execPath;
-  // In dev (`electron .`) the app path must be passed as well.
-  const extra = app.isPackaged ? '' : ` "${app.getAppPath()}"`;
-  // AppImages can't use Chromium's SUID sandbox helper (it can't be root-owned inside the image),
-  // and Ubuntu 24+ blocks the user-namespace fallback, so AppImages need --no-sandbox to start.
-  const noSandbox = process.env.APPIMAGE ? ' --no-sandbox' : '';
-  return `"${exe}"${extra} --hidden${noSandbox}`;
+  if (!app.isPackaged) return `"${process.execPath}" "${app.getAppPath()}" --hidden --no-sandbox`;
+  // AppImage: execPath points into a temporary mount, so use the AppImage file itself.
+  if (process.env.APPIMAGE) return `"${process.env.APPIMAGE}" --hidden`;
+  // .deb: execPath is the real binary (<name>.bin); start through the launcher script next to it,
+  // which adds --no-sandbox when needed (see scripts/afterPack.js).
+  const launcher = process.execPath.replace(/\.bin$/, '');
+  return `"${fs.existsSync(launcher) ? launcher : process.execPath}" --hidden`;
 }
 
 function isEnabled() {

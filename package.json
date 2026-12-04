@@ -1,7 +1,7 @@
 {
   "name": "commerce-sathi-print-agent",
   "productName": "Commerce Sathi Print Agent",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Background print agent for Commerce Sathi stores — receives print jobs from the backend and sends them to network printers.",
   "main": "src/main.js",
   "author": "Cliffbyte",
@@ -83,6 +83,7 @@
       "maintainer": "Cliffbyte",
       "executableName": "commerce-sathi-print-agent"
     },
-    "artifactName": "commerce-sathi-print-agent-${version}-${os}-${arch}.${ext}"
+    "artifactName": "commerce-sathi-print-agent-${version}-${os}-${arch}.${ext}",
+    "afterPack": "scripts/afterPack.js"
   }
 }

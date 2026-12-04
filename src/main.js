@@ -312,6 +312,8 @@ app.whenReady().then(() => {
   log.info(`Starting v${app.getVersion()} on ${process.platform} (hidden=${START_HIDDEN})`);
 
   if (process.platform === 'darwin' && app.dock) app.dock.hide();
+  // Linux: rewrite the autostart entry so upgrades pick up the current launch command.
+  if (process.platform === 'linux' && autostart.isEnabled()) autostart.setEnabled(true);
   powerSaveBlocker.start('prevent-app-suspension');
 
   agent.on('status', pushState);
